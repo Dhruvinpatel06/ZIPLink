@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZipLink | Modern URL Shortener</title>
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="ZipLink is a simple, modern, and lightning-fast URL shortener that converts long, clunky URLs into clean, memorable links.">
+    <meta name="keywords" content="url shortener, link shortener, zip link, custom link, sqlite, flask, python">
+    <meta name="author" content="Antigravity Team">
+    
+    <!-- Link to external stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Decorative Floating Ambient Orbs -->
+    <div class="ambient-glow glow-orb-1"></div>
+    <div class="ambient-glow glow-orb-2"></div>
+
+    <main class="app-container">
+        <!-- Brand / Header Section -->
+        <header class="brand-section">
+            <h1 class="brand-logo" id="main-title">
+                <!-- Inline Link SVG Icon -->
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+                ZipLink
+            </h1>
+            <p class="brand-subtitle">Make your links short, elegant, and easy to share</p>
+        </header>
+
+        <!-- Main Card Container -->
+        <section class="glass-card">
+            <!-- Card Header containing status count -->
+            <div class="card-header-row">
+                <span class="card-title">Shorten a Link</span>
+                <span class="stats-badge" id="stats-badge" style="display: none;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    <span id="stats-count">0</span> links shortened
+                </span>
+            </div>
+
+            <!-- Flask Error Message Display (e.g. if redirect lookup fails on server-side) -->
+            {% if error_msg %}
+                <div class="alert alert-danger" id="flask-alert" role="alert">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>{{ error_msg }}</span>
+                </div>
+            {% endif %}
+
+            <!-- Client-Side Javascript Error Alert (hidden by default) -->
+            <div class="alert alert-danger" id="error-alert" style="display: none;" role="alert">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span id="error-message"></span>
+            </div>
+
+            <!-- URL Shortener Form -->
+            <form id="shorten-form">
+                <div class="form-group">
+                    <label for="long-url">Enter your destination URL</label>
+                    <div class="input-wrapper">
+                        <!-- Input icon -->
+                        <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <input 
+                            type="url" 
+                            id="long-url" 
+                            name="url" 
+                            placeholder="https://example.com/very/long/path/name" 
+                            required 
+                            autocomplete="off"
+                        >
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="submit-btn">
+                    <span id="btn-text">Shorten URL</span>
+                    <svg id="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </button>
+            </form>
+
+            <!-- Result Box (hidden until a URL is shortened successfully) -->
+            <div class="result-section" id="result-section" style="display: none;">
+                <h2 class="result-title">Your shortened link is ready</h2>
+                <div class="result-box">
+                    <!-- Display element for shortened link -->
+                    <span class="shortened-url-text" id="shortened-url"></span>
+                    
+                    <!-- Copy to Clipboard Button -->
+                    <button class="btn-copy" id="copy-btn" title="Copy to clipboard">
+                        <!-- Copy Icon -->
+                        <svg id="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <!-- Success Tick Icon (hidden initially) -->
+                        <svg id="check-icon" style="display: none;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span id="copy-btn-text">Copy</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- History Dashboard Section -->
+        <section class="history-section">
+            <h2 class="card-title" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                Recent Links
+            </h2>
+
+            <!-- Empty History Container -->
+            <div id="history-empty" class="history-empty">
+                <svg class="history-empty-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+                <p>No links shortened yet. Enter a URL above to start!</p>
+            </div>
+
+            <!-- Populated History Container -->
+            <div id="history-list" class="history-list" style="display: none;"></div>
+        </section>
+    </main>
+
+    <!-- Footer with copyright and info -->
+    <footer>
+        <p>&copy; 2026 ZipLink. Built with Flask & SQLite.</p>
+    </footer>
+
+    <!-- Frontend Script Logic -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
